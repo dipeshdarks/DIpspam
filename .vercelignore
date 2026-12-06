@@ -1,0 +1,6 @@
+# Not needed for deployment — keeps the CLI upload and function bundle lean
+dataset_v3_for_deberta.csv
+Dipspam.ipynb
+app.py
+.qodo/
+.venv/
