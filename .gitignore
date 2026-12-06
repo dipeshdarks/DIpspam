@@ -1,0 +1,16 @@
+# Training data — never deployed, never pushed
+dataset_v3_for_deberta.csv
+
+# Local environments & tooling
+.venv/
+venv/
+__pycache__/
+*.pyc
+.vercel/
+.qodo/
+
+# Editor / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

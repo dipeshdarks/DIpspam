@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="DIPSPAM AI — real-time spam message classification powered by a trained TF-IDF + Naive Bayes model." />
+  <title>DIPSPAM AI — Spam Classifier</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" />
+  <link rel="stylesheet" href="/style.css" />
+  <link rel="icon" href="/assets/logo.svg" type="image/svg+xml" />
+</head>
+<body>
+  <div class="bg-glow" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <div class="brand">
+      <img src="/assets/logo.svg" alt="" class="brand-logo" width="36" height="36" />
+      <div class="brand-text">
+        <h1>DIPSPAM <span class="accent">AI</span></h1>
+        <p class="tagline">Real-time spam &amp; abuse detection</p>
+      </div>
+    </div>
+    <div class="status-pills">
+      <span class="pill" id="api-pill" data-state="unknown">
+        <span class="dot"></span>
+        <span id="api-pill-text">API checking…</span>
+      </span>
+      <span class="pill" id="model-pill" data-state="unknown">
+        <span class="dot"></span>
+        <span id="model-pill-text">Model checking…</span>
+      </span>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="panel classifier" aria-labelledby="classifier-title">
+      <div class="panel-head">
+        <h2 id="classifier-title">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/><path d="M5 3v4"/><path d="M19 17v4"/><path d="M3 5h4"/><path d="M17 19h4"/></svg>
+          Message Classifier
+        </h2>
+        <p class="panel-sub">Paste an email, SMS, or message — classified by the original trained DIPSPAM model.</p>
+      </div>
+
+      <label class="field-label" for="message-input">Input // message</label>
+      <textarea id="message-input" class="message-input" rows="6" maxlength="10000"
+        placeholder="Type or paste a message to scan…"></textarea>
+
+      <div class="meta-strip" id="meta-strip" aria-live="polite">
+        <span>CHARS<b id="m-chars">0</b></span>
+        <span>WORDS<b id="m-words">0</b></span>
+        <span>LINKS<b id="m-links">0</b></span>
+        <span>DIGITS<b id="m-digits">0</b></span>
+        <span>CAPS<b id="m-caps">0%</b></span>
+      </div>
+
+      <div class="samples">
+        <span class="field-label">Samples</span>
+        <div class="chips" id="sample-chips">
+          <button type="button" class="chip" data-sample="prize">Prize scam</button>
+          <button type="button" class="chip" data-sample="phish">Phishing</button>
+          <button type="button" class="chip" data-sample="dinner">Dinner</button>
+          <button type="button" class="chip" data-sample="notes">Notes</button>
+        </div>
+      </div>
+
+      <div class="threshold-row">
+        <label class="field-label" for="threshold">Spam threshold <span class="mono" id="threshold-val">0.50</span></label>
+        <input type="range" id="threshold" min="0.05" max="0.95" step="0.01" value="0.5" />
+        <p class="hint">P(spam) ≥ threshold → <strong>Spam</strong>. Moving the slider re-evaluates the last result instantly.</p>
+      </div>
+
+      <div class="actions">
+        <button type="button" class="btn btn-primary" id="classify-btn">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg>
+          <span id="classify-btn-text">Classify</span>
+        </button>
+        <button type="button" class="btn btn-ghost" id="clear-btn">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+          Clear
+        </button>
+      </div>
+
+      <div class="error-banner" id="error-banner" hidden role="alert"></div>
+
+      <div class="result" id="result" aria-live="polite">
+        <div class="result-empty" id="result-empty">
+          <svg class="icon big" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+          <p>Awaiting input — classify a message to see the verdict</p>
+        </div>
+
+        <div class="result-body" id="result-body" hidden>
+          <div class="verdict-card" id="verdict-card">
+            <div class="verdict-left">
+              <span class="field-label">Verdict</span>
+              <h3 class="verdict-word" id="verdict-word">—</h3>
+              <p class="verdict-sub" id="verdict-sub"></p>
+            </div>
+            <div class="verdict-right">
+              <span class="conf-big" id="conf-big">—</span>
+              <span class="field-label">confidence</span>
+            </div>
+          </div>
+
+          <div class="bars">
+            <div class="bar-row">
+              <span class="bar-label ham">Ham</span>
+              <div class="bar-track"><div class="bar-fill ham" id="bar-ham"></div></div>
+              <span class="bar-pct ham" id="pct-ham">—</span>
+            </div>
+            <div class="bar-row">
+              <span class="bar-label spam">Spam</span>
+              <div class="bar-track">
+                <div class="bar-fill spam" id="bar-spam"></div>
+                <div class="bar-tick" id="bar-tick" title="threshold"></div>
+              </div>
+              <span class="bar-pct spam" id="pct-spam">—</span>
+            </div>
+          </div>
+
+          <div class="result-meta">
+            <span>
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+              <b id="meta-latency">—</b> ms
+            </span>
+            <span>Threshold <b id="meta-threshold">0.50</b></span>
+            <span>Model <b id="meta-model">MultinomialNB+TF-IDF</b></span>
+          </div>
+
+          <div class="signals" id="signals" hidden>
+            <span class="field-label">Top signals // log-odds contribution</span>
+            <div class="signal-row">
+              <span class="sig-tag spam">Spam ↑</span>
+              <div class="sig-chips" id="sig-spam"></div>
+            </div>
+            <div class="signal-row">
+              <span class="sig-tag ham">Ham ↑</span>
+              <div class="sig-chips" id="sig-ham"></div>
+            </div>
+          </div>
+
+          <div class="heat-block" id="heat-block" hidden>
+            <span class="field-label">Message // token heat</span>
+            <p class="heat-msg" id="heat-msg"></p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <aside class="side">
+      <section class="panel stat-panel" aria-labelledby="model-stats-title">
+        <h2 id="model-stats-title">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a10 10 0 1 0 10 10"/><path d="M12 2a10 10 0 0 1 10 10"/><path d="M12 12 5.6 5.6"/><circle cx="12" cy="12" r="2"/></svg>
+          Model
+        </h2>
+        <div class="stat-grid" id="model-stats">
+          <div class="stat"><span class="stat-label">Test accuracy</span><span class="stat-value" id="s-acc">—</span></div>
+          <div class="stat"><span class="stat-label">Test rows</span><span class="stat-value" id="s-test">—</span></div>
+          <div class="stat"><span class="stat-label">Dataset</span><span class="stat-value" id="s-data">—</span></div>
+          <div class="stat"><span class="stat-label">Spam / Ham</span><span class="stat-value" id="s-split">—</span></div>
+        </div>
+        <p class="stat-note" id="model-note">Held-out test metrics from training — not live production accuracy.</p>
+      </section>
+
+      <section class="panel stat-panel" aria-labelledby="session-title">
+        <h2 id="session-title">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M7 15l4-4 4 3 5-6"/></svg>
+          This session
+        </h2>
+        <div class="stat-grid">
+          <div class="stat"><span class="stat-label">Scanned</span><span class="stat-value" id="s-scanned">0</span></div>
+          <div class="stat"><span class="stat-label">Spam</span><span class="stat-value spam-text" id="s-spam">0</span></div>
+          <div class="stat"><span class="stat-label">Not spam</span><span class="stat-value ham-text" id="s-ham">0</span></div>
+          <div class="stat"><span class="stat-label">Avg latency</span><span class="stat-value" id="s-avg">—</span></div>
+        </div>
+        <span class="field-label log-label">Session log</span>
+        <ul class="log" id="session-log">
+          <li class="log-empty">No entries yet</li>
+        </ul>
+      </section>
+    </aside>
+  </main>
+
+  <footer class="footer">
+    <span>DIPSPAM AI · dipdarks</span>
+    <span>Classify · Explain · Log</span>
+  </footer>
+
+  <script src="/script.js"></script>
+</body>
+</html>
