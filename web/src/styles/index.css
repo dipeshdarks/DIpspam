@@ -1,0 +1,236 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* --------------------------------------------------------------------------
+   Design tokens. Dark is the default theme; [data-theme="light"] overrides.
+   Every Tailwind colour (tailwind.config.js) points at one of these variables,
+   so switching data-theme re-themes the whole app with no class changes.
+   -------------------------------------------------------------------------- */
+
+:root,
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0b0f19;
+  --bg-rgb: 11 15 25;
+  --bg-deep: #070a12;
+  --bg-deep-rgb: 7 10 18;
+  --panel: #111827;
+  --panel-rgb: 17 24 39;
+  --panel-2: #0d1424;
+  --panel-2-rgb: 13 20 36;
+  --border: #1f2937;
+  --border-rgb: 31 41 55;
+  --border-soft: #1a2336;
+  --border-soft-rgb: 26 35 54;
+  --text: #e5eaf3;
+  --text-rgb: 229 234 243;
+  --text-dim: #94a3b8;
+  --text-dim-rgb: 148 163 184;
+  --text-faint: #64748b;
+  --text-faint-rgb: 100 116 139;
+  --blue: #3b82f6;
+  --blue-rgb: 59 130 246;
+  --violet: #8b5cf6;
+  --violet-rgb: 139 92 246;
+  --cyan: #22d3ee;
+  --cyan-rgb: 34 211 238;
+  --ham: #10b981;
+  --ham-rgb: 16 185 129;
+  --spam: #f43f5e;
+  --spam-rgb: 244 63 94;
+  --ham-soft: rgba(16, 185, 129, 0.12);
+  --spam-soft: rgba(244, 63, 94, 0.12);
+  --glow: rgba(59, 130, 246, 0.14);
+  --glass: rgba(255, 255, 255, 0.03);
+  --code-bg: #0a0f1a;
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f5f7fb;
+  --bg-rgb: 245 247 251;
+  --bg-deep: #eaeff7;
+  --bg-deep-rgb: 234 239 247;
+  --panel: #ffffff;
+  --panel-rgb: 255 255 255;
+  --panel-2: #f8fafc;
+  --panel-2-rgb: 248 250 252;
+  --border: #dbe2ee;
+  --border-rgb: 219 226 238;
+  --border-soft: #e8edf5;
+  --border-soft-rgb: 232 237 245;
+  --text: #0f172a;
+  --text-rgb: 15 23 42;
+  --text-dim: #475569;
+  --text-dim-rgb: 71 85 105;
+  --text-faint: #7c8aa3;
+  --text-faint-rgb: 124 138 163;
+  --blue: #2563eb;
+  --blue-rgb: 37 99 235;
+  --violet: #7c3aed;
+  --violet-rgb: 124 58 237;
+  --cyan: #0891b2;
+  --cyan-rgb: 8 145 178;
+  --ham: #059669;
+  --ham-rgb: 5 150 105;
+  --spam: #e11d48;
+  --spam-rgb: 225 29 72;
+  --ham-soft: rgba(5, 150, 105, 0.1);
+  --spam-soft: rgba(225, 29, 72, 0.1);
+  --glow: rgba(37, 99, 235, 0.1);
+  --glass: rgba(15, 23, 42, 0.03);
+  --code-bg: #0f172a;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    @apply bg-bg text-text font-sans antialiased;
+    min-height: 100vh;
+    text-rendering: optimizeLegibility;
+  }
+
+  ::selection {
+    background: color-mix(in srgb, var(--violet) 45%, transparent);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--blue);
+    outline-offset: 2px;
+  }
+
+  a {
+    @apply text-blue;
+  }
+
+  code {
+    font-family: var(--font-mono, "JetBrains Mono", ui-monospace, monospace);
+  }
+}
+
+@layer components {
+  .surface {
+    @apply bg-panel border border-border rounded-card;
+  }
+
+  .glass {
+    background: var(--glass);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+  }
+
+  .panel-pad {
+    @apply p-5 sm:p-6;
+  }
+
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  .btn-primary {
+    @apply bg-blue text-white hover:brightness-110 active:brightness-95;
+  }
+
+  .btn-ghost {
+    @apply border border-border bg-panel-2 text-text hover:border-blue/60 hover:text-blue;
+  }
+
+  .btn-quiet {
+    @apply text-dim hover:text-text;
+  }
+
+  .btn-danger {
+    @apply border border-spam/40 bg-spam-soft text-spam hover:bg-spam hover:text-white;
+  }
+
+  .input {
+    @apply w-full rounded-lg border border-border bg-panel-2 px-4 py-3 text-sm text-text placeholder:text-faint focus:border-blue focus:outline-none;
+  }
+
+  .label {
+    @apply block text-xs font-semibold uppercase tracking-[0.12em] text-faint;
+  }
+
+  .chip {
+    @apply inline-flex items-center gap-1.5 rounded-full border border-border bg-panel-2 px-3 py-1 text-xs font-semibold text-dim;
+  }
+
+  .badge {
+    @apply inline-flex items-center gap-1.5 rounded-md border border-border bg-panel-2 px-2 py-1 font-mono text-[11px] font-semibold text-dim;
+  }
+
+  .card-title {
+    @apply text-base font-bold text-text;
+  }
+
+  .card-sub {
+    @apply mt-1 text-xs text-dim;
+  }
+
+  .prose-dip {
+    @apply text-sm leading-relaxed text-dim;
+  }
+
+  .prose-dip strong {
+    @apply font-semibold text-text;
+  }
+
+  .table-dip {
+    @apply w-full text-left text-sm;
+  }
+
+  .table-dip th {
+    @apply border-b border-border px-3 py-2 text-xs font-semibold uppercase tracking-wider text-faint;
+  }
+
+  .table-dip td {
+    @apply border-b border-border-soft px-3 py-2.5 text-dim;
+  }
+
+  .table-dip tbody tr:hover td {
+    @apply bg-panel-2;
+  }
+}
+
+@layer utilities {
+  .text-ham {
+    color: var(--ham);
+  }
+  .text-spam {
+    color: var(--spam);
+  }
+}
+
+/* Scrollbars */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}
+*::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+*::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border-radius: 999px;
+}
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}

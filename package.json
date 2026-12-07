@@ -1,0 +1,24 @@
+{
+  "name": "dipspam",
+  "private": true,
+  "version": "1.0.0",
+  "description": "DIPSPAM AI — Machine Learning spam & ham detection platform (React + Node.js + FastAPI)",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "setup": "npm --prefix web install && pip install -r ml/requirements.txt",
+    "dev": "concurrently -k -n ml,api,web -c magenta,cyan,green \"npm run dev:ml\" \"npm run dev:api\" \"npm run dev:web\"",
+    "dev:ml": "python -m uvicorn index:app --host 127.0.0.1 --port 8000 --reload --app-dir ml",
+    "dev:api": "npm --prefix web run dev:api",
+    "dev:web": "npm --prefix web run dev",
+    "build": "npm --prefix web run build",
+    "start": "npm --prefix web run preview",
+    "lint": "npm --prefix web run lint",
+    "test:api": "node scripts/test-api.mjs"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  }
+}

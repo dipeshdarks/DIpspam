@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Prediction History – Your Local Spam Scans | DIPSPAM AI</title>
+  <meta name="description" content="Browser-local history of your DIPSPAM message scans. Search, filter spam/ham, export CSV. Stored only in your browser — never uploaded." />
+  <meta name="robots" content="noindex" />
+  <link rel="canonical" href="https://dipspam.vercel.app/history.html" />
+  <meta name="theme-color" content="#0b0f19" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" />
+  <link rel="stylesheet" href="/style.css" />
+  <link rel="icon" href="/assets/logo.svg" type="image/svg+xml" />
+</head>
+<body>
+  <div class="bg-glow" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <a class="brand" href="/">
+      <img src="/assets/logo.svg" alt="" class="brand-logo" width="36" height="36" />
+      <div class="brand-text">
+        <h1>DIPSPAM <span class="accent">AI</span></h1>
+        <p class="tagline">Real-time spam &amp; abuse detection</p>
+      </div>
+    </a>
+    <nav class="nav" aria-label="Primary">
+      <a href="/" data-nav="home">Dashboard</a>
+      <a href="/analysis.html" data-nav="analysis">Analysis</a>
+      <a href="/ml.html" data-nav="ml">ML Metrics</a>
+      <a href="/history.html" data-nav="history" class="active">History</a>
+      <a href="/model.html" data-nav="model">Model</a>
+      <a href="/docs.html" data-nav="docs">Docs</a>
+      <a href="https://github.com/dipeshdarks/DIpspam" class="nav-external" target="_blank" rel="noopener noreferrer">GitHub</a>
+    </nav>
+    <div class="topbar-right">
+      <div class="status-pills">
+        <span class="pill" id="api-pill" data-state="unknown"><span class="dot"></span><span id="api-pill-text">API checking…</span></span>
+        <span class="pill" id="model-pill" data-state="unknown"><span class="dot"></span><span id="model-pill-text">Model checking…</span></span>
+      </div>
+    </div>
+  </header>
+
+  <main class="page">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="/">Home</a><span>/</span><span>History</span>
+    </nav>
+    <header class="page-hero">
+      <p class="eyebrow">Local storage</p>
+      <h1>Prediction history</h1>
+      <p>Every message you classify in this browser is logged here so you can review past verdicts later.</p>
+    </header>
+
+    <div class="storage-note">
+      <strong>Browser-local only.</strong> Entries live in this device's <code>localStorage</code> and are never sent to a server.
+      Clearing browser data or another device will not show these records. Max 500 entries (oldest dropped).
+    </div>
+
+    <div class="stat-strip">
+      <div class="stat-card"><span class="stat-label">Total scans</span><span class="stat-value" id="h-total">0</span><span class="stat-sub">all time local</span></div>
+      <div class="stat-card"><span class="stat-label">Flagged spam</span><span class="stat-value spam-text" id="h-spam">0</span><span class="stat-sub">verdict spam</span></div>
+      <div class="stat-card"><span class="stat-label">Ham</span><span class="stat-value ham-text" id="h-ham">0</span><span class="stat-sub">verdict not spam</span></div>
+      <div class="stat-card"><span class="stat-label">Avg latency</span><span class="stat-value" id="h-avg">—</span><span class="stat-sub">per scan</span></div>
+      <div class="stat-card"><span class="stat-label">Filter</span><span class="stat-value" id="history-count">0</span><span class="stat-sub">shown below</span></div>
+      <div class="stat-card"><span class="stat-label">Storage</span><span class="stat-value">local</span><span class="stat-sub">localStorage</span></div>
+    </div>
+
+    <section class="panel">
+      <h2>
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M7 15l4-4 4 3 5-6"/></svg>
+        Scans
+      </h2>
+
+      <div class="toolbar" style="margin-top:16px">
+        <input type="search" id="history-search" placeholder="Search message text…" aria-label="Search history" />
+        <div class="filter-group" role="group" aria-label="Filter by label">
+          <button type="button" class="filter-btn active" data-filter="all">All</button>
+          <button type="button" class="filter-btn" data-filter="spam">Spam</button>
+          <button type="button" class="filter-btn" data-filter="ham">Ham</button>
+        </div>
+        <button type="button" class="btn btn-ghost btn-sm" id="history-export">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>
+          Export CSV
+        </button>
+        <button type="button" class="btn btn-danger btn-sm" id="history-clear">Clear all</button>
+      </div>
+
+      <div class="table-wrap">
+        <table class="data">
+          <thead>
+            <tr>
+              <th>Time</th>
+              <th>Label</th>
+              <th>Confidence</th>
+              <th>Threshold</th>
+              <th>Latency</th>
+              <th>Message</th>
+            </tr>
+          </thead>
+          <tbody id="history-body"></tbody>
+        </table>
+      </div>
+      <div class="empty-state" id="history-empty" hidden>
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+        No entries match — classify a message on the <a href="/">dashboard</a> first.
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-inner">
+      <div>
+        <h4>DIPSPAM AI</h4>
+        <p>Free AI spam message detector. Real TF-IDF + Naive Bayes model, explainable signals, open metrics.</p>
+      </div>
+      <div>
+        <h4>Product</h4>
+        <ul>
+          <li><a href="/">Dashboard</a></li>
+          <li><a href="/analysis.html">Dataset Analysis</a></li>
+          <li><a href="/ml.html">ML Metrics</a></li>
+          <li><a href="/history.html">History</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Resources</h4>
+        <ul>
+          <li><a href="/model.html">Model Architecture</a></li>
+          <li><a href="/docs.html">Documentation</a></li>
+          <li><a href="https://github.com/dipeshdarks/DIpspam" target="_blank" rel="noopener noreferrer">GitHub Repository</a></li>
+          <li><a href="https://huggingface.co/spaces/dipdarks/dipspam" target="_blank" rel="noopener noreferrer">HF Space</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>API</h4>
+        <ul>
+          <li><a href="/api/health">GET /api/health</a></li>
+          <li><a href="/api/metrics">GET /api/metrics</a></li>
+          <li><a href="/docs.html#api-predict">POST /api/predict</a></li>
+          <li><a href="/sitemap.xml">Sitemap</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>© 2026 DIPSPAM AI · dipdarks</span>
+      <span>Classify · Explain · Log</span>
+    </div>
+  </footer>
+
+  <script src="/js/app.js" defer></script>
+  <script src="/js/history.js" defer></script>
+</body>
+</html>

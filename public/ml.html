@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ML Metrics – Confusion Matrix, ROC &amp; Precision-Recall | DIPSPAM AI</title>
+  <meta name="description" content="Real held-out ML metrics for DIPSPAM: 96.79% accuracy, confusion matrix, ROC AUC 0.9926, precision-recall curve — computed from 53,668 test predictions." />
+  <meta name="robots" content="index, follow" />
+  <link rel="canonical" href="https://dipspam.vercel.app/ml.html" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="DIPSPAM AI" />
+  <meta property="og:title" content="ML Metrics – Confusion Matrix, ROC & PR | DIPSPAM AI" />
+  <meta property="og:description" content="Confusion matrix, ROC AUC 0.9926 and precision-recall from real test-set predictions." />
+  <meta property="og:url" content="https://dipspam.vercel.app/ml.html" />
+  <meta property="og:image" content="https://dipspam.vercel.app/assets/og-image.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="ML Metrics – DIPSPAM AI" />
+  <meta name="twitter:description" content="Real held-out confusion matrix, ROC and PR curves." />
+  <meta name="twitter:image" content="https://dipspam.vercel.app/assets/og-image.png" />
+  <meta name="theme-color" content="#0b0f19" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" />
+  <link rel="stylesheet" href="/style.css" />
+  <link rel="icon" href="/assets/logo.svg" type="image/svg+xml" />
+</head>
+<body>
+  <div class="bg-glow" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <a class="brand" href="/">
+      <img src="/assets/logo.svg" alt="" class="brand-logo" width="36" height="36" />
+      <div class="brand-text">
+        <h1>DIPSPAM <span class="accent">AI</span></h1>
+        <p class="tagline">Real-time spam &amp; abuse detection</p>
+      </div>
+    </a>
+    <nav class="nav" aria-label="Primary">
+      <a href="/" data-nav="home">Dashboard</a>
+      <a href="/analysis.html" data-nav="analysis">Analysis</a>
+      <a href="/ml.html" data-nav="ml" class="active">ML Metrics</a>
+      <a href="/history.html" data-nav="history">History</a>
+      <a href="/model.html" data-nav="model">Model</a>
+      <a href="/docs.html" data-nav="docs">Docs</a>
+      <a href="https://github.com/dipeshdarks/DIpspam" class="nav-external" target="_blank" rel="noopener noreferrer">GitHub</a>
+    </nav>
+    <div class="topbar-right">
+      <div class="status-pills">
+        <span class="pill" id="api-pill" data-state="unknown"><span class="dot"></span><span id="api-pill-text">API checking…</span></span>
+        <span class="pill" id="model-pill" data-state="unknown"><span class="dot"></span><span id="model-pill-text">Model checking…</span></span>
+      </div>
+    </div>
+  </header>
+
+  <main class="page">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="/">Home</a><span>/</span><span>ML Metrics</span>
+    </nav>
+    <header class="page-hero">
+      <p class="eyebrow">Performance</p>
+      <h1>Machine-learning metrics</h1>
+      <p id="ml-note">Loading evaluation note…</p>
+    </header>
+
+    <div class="metric-row">
+      <div class="metric-card"><div class="m-label">Accuracy</div><div class="m-value" id="m-acc">—</div><div class="m-note">held-out test</div></div>
+      <div class="metric-card"><div class="m-label">Precision (w)</div><div class="m-value" id="m-prec">—</div><div class="m-note">weighted</div></div>
+      <div class="metric-card"><div class="m-label">Recall (w)</div><div class="m-value" id="m-rec">—</div><div class="m-note">weighted</div></div>
+      <div class="metric-card"><div class="m-label">F1 (w)</div><div class="m-value" id="m-f1">—</div><div class="m-note">weighted</div></div>
+      <div class="metric-card"><div class="m-label">ROC AUC</div><div class="m-value" id="m-auc">—</div><div class="m-note">real test curve</div></div>
+    </div>
+
+    <div class="chart-grid">
+      <section class="panel chart-panel" aria-labelledby="cm-title">
+        <h3 id="cm-title">Confusion matrix</h3>
+        <p class="chart-sub">True vs predicted labels at threshold 0.5 — <span id="ml-source">real held-out test predictions</span>.</p>
+        <div class="cm-grid" role="table" aria-label="Confusion matrix">
+          <div class="cm-corner" aria-hidden="true"></div>
+          <div class="cm-head">Pred Ham</div>
+          <div class="cm-head">Pred Spam</div>
+          <div class="cm-side">Actual Ham</div>
+          <div class="cm-cell good" role="cell"><span class="cm-n" id="cm-tn">—</span><span class="cm-t">True negative</span></div>
+          <div class="cm-cell bad" role="cell"><span class="cm-n" id="cm-fp">—</span><span class="cm-t">False positive</span></div>
+          <div class="cm-side">Actual Spam</div>
+          <div class="cm-cell bad" role="cell"><span class="cm-n" id="cm-fn">—</span><span class="cm-t">False negative</span></div>
+          <div class="cm-cell good" role="cell"><span class="cm-n" id="cm-tp">—</span><span class="cm-t">True positive</span></div>
+        </div>
+      </section>
+
+      <section class="panel chart-panel" aria-labelledby="pc-title">
+        <h3 id="pc-title">Per-class metrics</h3>
+        <p class="chart-sub">Precision, recall, F1 and support for each label.</p>
+        <div class="table-wrap">
+          <table class="data">
+            <thead>
+              <tr><th>Class</th><th>Precision</th><th>Recall</th><th>F1</th><th>Support</th></tr>
+            </thead>
+            <tbody id="class-table-body">
+              <tr><td colspan="5">Loading…</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="stat-note">AP (average precision) for spam class: <span class="mono" id="m-ap">—</span></p>
+      </section>
+    </div>
+
+    <div class="chart-grid" style="margin-top:22px">
+      <section class="panel chart-panel" aria-labelledby="roc-title">
+        <h3 id="roc-title">ROC curve</h3>
+        <p class="chart-sub">True positive rate vs false positive rate across thresholds — AUC from real <code>predict_proba</code> outputs.</p>
+        <div class="chart-wrap tall"><canvas id="chart-roc" aria-label="ROC curve chart"></canvas><div class="chart-loading">Loading chart…</div></div>
+      </section>
+      <section class="panel chart-panel" aria-labelledby="pr-title">
+        <h3 id="pr-title">Precision–Recall curve</h3>
+        <p class="chart-sub">Precision vs recall — critical for the imbalanced spam class.</p>
+        <div class="chart-wrap tall"><canvas id="chart-pr" aria-label="Precision-recall curve chart"></canvas><div class="chart-loading">Loading chart…</div></div>
+      </section>
+    </div>
+
+    <section class="panel" style="margin-top:22px">
+      <h2>
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        How these numbers were produced
+      </h2>
+      <ul style="margin:12px 0 0 20px;color:var(--text-dim);font-size:13.5px;line-height:1.7">
+        <li>Exact notebook pipeline: clean → stratified 80/20 split (<code>random_state=42</code>) → <code>pipeline.predict_proba</code> on the test fold.</li>
+        <li>Confusion matrix uses the default 0.5 threshold; ROC/PR sweep all thresholds.</li>
+        <li>Artifacts are served from <code>model/evaluation.json</code> via <code>GET /api/metrics</code>.</li>
+        <li>Regenerate anytime with <code>python scripts/generate_evaluation.py</code> (requires local dataset CSV).</li>
+      </ul>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-inner">
+      <div>
+        <h4>DIPSPAM AI</h4>
+        <p>Free AI spam message detector. Real TF-IDF + Naive Bayes model, explainable signals, open metrics.</p>
+      </div>
+      <div>
+        <h4>Product</h4>
+        <ul>
+          <li><a href="/">Dashboard</a></li>
+          <li><a href="/analysis.html">Dataset Analysis</a></li>
+          <li><a href="/ml.html">ML Metrics</a></li>
+          <li><a href="/history.html">History</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Resources</h4>
+        <ul>
+          <li><a href="/model.html">Model Architecture</a></li>
+          <li><a href="/docs.html">Documentation</a></li>
+          <li><a href="https://github.com/dipeshdarks/DIpspam" target="_blank" rel="noopener noreferrer">GitHub Repository</a></li>
+          <li><a href="https://huggingface.co/spaces/dipdarks/dipspam" target="_blank" rel="noopener noreferrer">HF Space</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>API</h4>
+        <ul>
+          <li><a href="/api/health">GET /api/health</a></li>
+          <li><a href="/api/metrics">GET /api/metrics</a></li>
+          <li><a href="/docs.html#api-predict">POST /api/predict</a></li>
+          <li><a href="/sitemap.xml">Sitemap</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>© 2026 DIPSPAM AI · dipdarks</span>
+      <span>Classify · Explain · Log</span>
+    </div>
+  </footer>
+
+  <script src="/vendor/chart.umd.min.js" defer></script>
+  <script src="/js/app.js" defer></script>
+  <script src="/js/ml.js" defer></script>
+</body>
+</html>

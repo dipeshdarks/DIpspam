@@ -9,6 +9,12 @@ __pycache__/
 .vercel/
 .qodo/
 
+# Dependencies & build output
+node_modules/
+web/node_modules/
+web/dist/
+*.log
+
 # Editor / OS
 .vscode/
 .idea/
