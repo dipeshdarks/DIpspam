@@ -1,9 +1,7 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "framework": null,
   "functions": {
     "api/index.py": {
-      "maxDuration": 30,
       "excludeFiles": "{dataset*.csv,**/*.ipynb,.qodo/**,app.py,.venv/**,tests/**,scripts/**,.github/**,benchmarks/**,.cache/**,**/__pycache__/**,*.pyc,pytest.ini,requirements-dev.txt,MODEL_CARD.md}"
     }
   },
