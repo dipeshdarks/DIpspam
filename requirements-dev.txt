@@ -1,0 +1,6 @@
+# Development & test dependencies (not installed by Vercel)
+-r requirements.txt
+pytest==9.2.0
+httpx==0.29.0
+ruff==0.17.7
+pandas==2.3.3

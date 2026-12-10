@@ -28,7 +28,6 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" />
   <link rel="stylesheet" href="/style.css" />
   <link rel="icon" href="/assets/logo.svg" type="image/svg+xml" />
-  <link rel="alternate" type="application/rss+xml" title="DIPSPAM AI" href="/feed.xml" />
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -182,7 +181,7 @@
       </div>
 
       <div class="actions">
-        <button type="button" class="btn btn-primary" id="classify-btn">
+        <button type="button" class="btn btn-primary" id="classify-btn" disabled aria-busy="false">
           <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg>
           <span id="classify-btn-text">Classify</span>
         </button>

@@ -2,5 +2,13 @@
 dataset_v3_for_deberta.csv
 Dipspam.ipynb
 app.py
+tests/
+scripts/
+.github/
+benchmarks/
+.cache/
+requirements-dev.txt
+pytest.ini
+MODEL_CARD.md
 .qodo/
 .venv/

@@ -16,6 +16,9 @@
   const els = {};
   let lastResult = null;
   let inFlight = false;
+  // True only once /api/health confirms the model is loaded — the classify
+  // button must never be enabled while the model is unavailable.
+  let modelReady = false;
   const session = { scanned: 0, spam: 0, ham: 0, latencySum: 0, log: [] };
 
   function $(id) {
@@ -87,14 +90,18 @@
       const h = await res.json();
       Dipspam.setPill("api", "ok", "API online");
       if (h.model_loaded) {
+        modelReady = true;
         Dipspam.setPill("model", "ok", "Model loaded");
+        els.classifyBtn.disabled = false;
         renderModelStats(h);
       } else {
+        modelReady = false;
         Dipspam.setPill("model", "bad", "Model unavailable");
         els.classifyBtn.disabled = true;
         showError("Model unavailable on the server: " + (h.error || "unknown error"));
       }
     } catch (err) {
+      modelReady = false;
       Dipspam.setPill("api", "bad", "API offline");
       Dipspam.setPill("model", "bad", "Model unknown");
       els.classifyBtn.disabled = true;
@@ -104,6 +111,12 @@
 
   async function classify() {
     if (inFlight) return;
+    if (!modelReady) {
+      showError(
+        "The model is not ready yet — classification is disabled until the server reports it loaded."
+      );
+      return;
+    }
     const message = els.input.value.trim();
     if (!message) {
       showError("Empty input — type or paste a message first.");
@@ -114,6 +127,7 @@
     clearError();
     els.classifyBtn.disabled = true;
     els.classifyBtn.classList.add("loading");
+    els.classifyBtn.setAttribute("aria-busy", "true");
     els.classifyBtnText.textContent = "Analyzing…";
 
     try {
@@ -147,8 +161,11 @@
       showError("Network error: " + err.message);
     } finally {
       inFlight = false;
-      els.classifyBtn.disabled = false;
+      // Never re-enable while the model is unavailable — only the health
+      // check may turn the button back on.
+      els.classifyBtn.disabled = !modelReady;
       els.classifyBtn.classList.remove("loading");
+      els.classifyBtn.setAttribute("aria-busy", "false");
       els.classifyBtnText.textContent = "Classify";
     }
   }
@@ -388,7 +405,9 @@
   }
 
   document.addEventListener("DOMContentLoaded", () => {
-    Dipspam.initCommon("home");
+    // markActiveNav only — the health check below is this page's own
+    // (initCommon would fetch /api/health a second time).
+    Dipspam.markActiveNav("home");
     wire();
     updateMeta();
     loadHealth();

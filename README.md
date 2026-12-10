@@ -1,222 +1,230 @@
 # DIPSPAM AI
 
-Real-time spam & abuse message classification — a **real machine-learning application**
-(TF-IDF + Multinomial Naive Bayes, trained on 268,340 messages) with a FastAPI backend
-and a premium dashboard, deployable to **Vercel**.
+Real-time spam & ham message classification — a **production-oriented machine-learning
+application**: a scikit-learn TF-IDF + Multinomial Naive Bayes model (trained on
+268,340 messages) served by a FastAPI backend with a static, dependency-free dashboard.
 
-> Migrated from [Hugging Face Spaces `dipdarks/dipspam`](https://huggingface.co/spaces/dipdarks/dipspam).
-> The trained model was **not retrained or modified** — the exact `dipspam_model.joblib`
-> from the Space is served as-is.
+**Live:** <https://dipspam.vercel.app> · **Model card:** [MODEL_CARD.md](MODEL_CARD.md)
+· **Source:** [github.com/dipeshdarks/DIpspam](https://github.com/dipeshdarks/DIpspam)
+
+> Originally migrated from [Hugging Face Spaces `dipdarks/dipspam`](https://huggingface.co/spaces/dipdarks/dipspam).
+> The shipped artifact `model/dipspam_model.joblib` was **not retrained or modified** —
+> its SHA-256 (`9e0b2bfe…d92fc`) is verified at runtime against the constant in
+> `dipspam/config.py` and reported by `GET /api/info`.
 
 ---
 
-## What's inside
+## Highlights
+
+- **Single-service architecture** — one Vercel Python function (`api/index.py`) serves
+  the JSON API *and* the static dashboard; no serverless split, no CORS needed by default.
+- **Measured performance** — one TF-IDF transform per request shared by classifier and
+  explainer; explanations went from **361.7 ms → 4.7 ms** (measured, in-process).
+- **Safe by default** — no paths in responses, no stack traces, no request-body logging,
+  rate limiting (60/min), 600 KB body cap, security headers, CSP without `unsafe-eval`.
+- **Honest metrics** — every number is the real held-out result from the notebook's
+  exact split; training/eval scripts refuse to overwrite shipped artifacts silently.
+- **Tested** — 63 pytest cases (API contract, model fingerprint, explanation math,
+  static-site consistency) + `ruff` lint, run in CI on every push.
+
+---
+
+## Repository layout
 
 ```
-├── api/
-│   └── index.py            # FastAPI app (Vercel Python entrypoint): /api/health, /api/predict
-├── public/
-│   ├── index.html          # dashboard
-│   ├── style.css           # dark navy / blue / violet theme
-│   ├── script.js           # classifier UI, session stats, health polling
-│   └── assets/logo.svg
-├── model/
-│   └── dipspam_model.joblib  # your original trained pipeline (22.8 MB, unchanged)
-├── requirements.txt        # pinned runtime dependencies
-├── vercel.json             # security headers + function bundle exclusions
-├── .gitignore              # keeps the 68 MB dataset and tooling out of git
-├── app.py                  # original notebook (ipywidgets) UI — kept for reference
-├── Dipspam.ipynb           # original training notebook
-└── dataset_v3_for_deberta.csv  # training data — local only, git-ignored
+api/
+  index.py            # FastAPI app + Vercel entrypoint (app = create_app())
+  schemas.py          # request/response validation (Pydantic)
+  dependencies.py     # access log, body-size guard, rate limiter
+dipspam/              # importable package (no HTTP concerns)
+  predictor.py        # safe model loading, singleton, single-transform scoring
+  explain.py          # cached feature names + NB log-odds weights, Explainer
+  preprocessing.py    # dataset cleaning + dataset resolution (real CSV → UCI proxy)
+  config.py           # paths, limits, env settings, fallback metrics
+model/
+  dipspam_model.joblib  # shipped artifact (22.8 MB, unchanged from HF Space)
+  evaluation.json       # held-out evaluation artifacts (confusion matrix, ROC, PR)
+public/               # static dashboard (vanilla JS, no build step)
+  index.html · analysis.html · ml.html · history.html · model.html · docs.html
+  js/ (app, classifier, analysis, ml, history, dashboard-stats)
+scripts/
+  train.py evaluate.py compare_models.py benchmark.py
+  generate_og_image.py check_frontend.py
+tests/                # pytest suite
+Dipspam.ipynb         # training notebook (cleaned: no duplicate cells)
+vercel.json           # function config + security headers
 ```
 
-### The model
+---
 
-`dipspam_model.joblib` is a single scikit-learn `Pipeline` (built in `Dipspam.ipynb`):
+## The model
 
-| Step | What it does |
+A single scikit-learn `Pipeline` built in `Dipspam.ipynb`:
+
+| Step | Configuration |
 |---|---|
-| `tfidf` | `TfidfVectorizer(lowercase, strip_accents="unicode", ngram_range=(1,2), min_df=2, max_df=0.98)` — 394,768 features |
-| `classifier` | `MultinomialNB()` — classes `['ham', 'spam']` |
+| `tfidf` | `TfidfVectorizer(lowercase, strip_accents="unicode", ngram_range=(1,2), min_df=2, max_df=0.98)` → **394,768 features** |
+| `classifier` | `MultinomialNB()` → classes `['ham', 'spam']` |
 
-Prediction logic is preserved from the original app:
-`predict_proba` → pick the `spam` class index → `p_spam`; verdict is `p_spam >= threshold`
-(default `0.5`). Confidence is always the model's **real probability** for the predicted class.
+Prediction: `predict_proba` → `p_spam`; verdict = `p_spam >= threshold` (default 0.5,
+adjustable 0.05–0.95). **Probabilities are model scores, not calibrated confidence.**
 
-**Held-out test metrics** (from `Dipspam.ipynb`, 20% split, `random_state=42`, stratified —
-these are training-time numbers, *not* live production accuracy):
+### Held-out test metrics
 
-- Accuracy: **96.79 %** on 53,668 test messages
-- Spam: precision 0.93 · recall 0.95 · F1 0.94
-- Ham: precision 0.98 · recall 0.97 · F1 0.98
-- Dataset: 268,340 rows (73,836 spam / 194,504 ham) → 214,672 train / 53,668 test
+Training-time numbers from the notebook's exact split (stratified 80/20,
+`random_state=42`) — *not* live production accuracy:
+
+| Metric | Value |
+|---|---|
+| Accuracy | **96.79 %** (53,668 test messages) |
+| Spam precision / recall / F1 | 0.9348 / 0.9497 / 0.9422 |
+| Ham precision / recall / F1 | 0.9808 / 0.9749 / 0.9778 |
+| Confusion matrix @0.5 | TN 37,923 · FP 978 · FN 743 · TP 14,024 |
+| ROC AUC / PR AUC | 0.9926 / 0.9815 |
+| Dataset | 268,340 rows (194,504 ham / 73,836 spam) → 214,672 train / 53,668 test |
+
+Curves and per-class detail are served live at `GET /api/metrics` and visualized on
+`/ml.html`. See [MODEL_CARD.md](MODEL_CARD.md) for limitations.
+
+---
+
+## Quickstart
+
+```bash
+# install (Python 3.10)
+python -m venv .venv && . .venv/bin/activate
+pip install -r requirements.txt -r requirements-dev.txt
+
+# run the API + dashboard
+uvicorn api.index:app --reload
+# → http://127.0.0.1:8000
+
+# lint + tests
+ruff check api dipspam scripts tests
+pytest
+```
+
+> On Windows: `.venv\Scripts\activate`, and invoke tools as
+> `.venv\Scripts\python.exe -m pytest`.
 
 ---
 
 ## API
 
-### `GET /api/health`
+Full reference with `curl` examples: **<https://dipspam.vercel.app/docs.html>**
 
-```json
-{
-  "status": "ok",
-  "model_loaded": true,
-  "classes": ["ham", "spam"],
-  "default_threshold": 0.5,
-  "load_ms": 1234.5,
-  "metrics": { "test_accuracy": 0.9679, "test_rows": 53668, "...": "..." }
-}
-```
-
-### `POST /api/predict`
+| Method | Path | Purpose |
+|---|---|---|
+| GET | `/api/health` | model status + held-out metrics (sanitized) |
+| GET | `/api/info` | SHA-256 fingerprint, limits, endpoint catalog |
+| POST | `/api/predict` | classify one message (`message`, `threshold`, `explain`) |
+| POST | `/api/batch-predict` | classify 1–32 messages in one vectorization pass |
+| GET | `/api/metrics` | confusion matrix + ROC/PR curves (evaluation.json) |
 
 ```bash
-curl -X POST http://127.0.0.1:8000/api/predict \
+curl -X POST https://dipspam.vercel.app/api/predict \
   -H "Content-Type: application/json" \
-  -d "{\"message\": \"Congratulations! You won a free prize.\"}"
+  -d '{"message": "Congratulations! You won a free prize."}'
 ```
 
-Request:
-
-```json
-{ "message": "Congratulations! You won a free prize.", "threshold": 0.5, "explain": true }
-```
-
-- `message` — required, 1–10,000 characters (whitespace is stripped; empty → HTTP 422)
-- `threshold` — optional, 0.05–0.95, default 0.5
-- `explain` — optional, include per-token log-odds signals, default true
-
-Response (all values real, from `predict_proba` / model coefficients):
-
-```json
-{
-  "prediction": "Spam",
-  "label": "spam",
-  "confidence": 0.9893,
-  "probabilities": { "ham": 0.0107, "spam": 0.9893 },
-  "is_spam": true,
-  "threshold": 0.5,
-  "latency_ms": 4.2,
-  "signals": { "spam": [["winner", 3.12], ["prize", 2.41]], "ham": [["dinner", -1.08]] },
-  "model": "MultinomialNB+TF-IDF"
-}
-```
-
-Errors: `422` invalid input · `503` model unavailable · `500` prediction failure.
+**Errors:** `422` validation · `413` body > 600 KB · `429` rate limit (60/min per
+client, `Retry-After` header) · `503` model unavailable · `500` shaped, never a trace.
 
 ---
 
-## Run locally
+## Measured performance
 
-Requires Python 3.10+.
+From `python scripts/benchmark.py` on the shipped artifact (Windows, Python 3.10,
+scikit-learn 1.6.1) — real timings, not estimates:
 
-```bash
-# 1. dependencies (a virtual environment is recommended on Windows)
-python -m venv .venv
-.venv\Scripts\activate          # Windows
-# source .venv/bin/activate     # macOS/Linux
-pip install -r requirements.txt
+| Case | Mean | Median | p95 |
+|---|---|---|---|
+| Cold model load | 3,251 ms (one-time per instance) | — | — |
+| Single predict, no explain | 9.0 ms | 7.7 ms | 22.1 ms |
+| Single predict + explain | 10.1 ms | 10.8 ms | 13.5 ms |
+| Batch of 16 | 11.3 ms | 10.8 ms | 14.2 ms |
+| Batch of 32 | 13.0 ms | 12.8 ms | 16.5 ms |
 
-# 2. start the server (API + dashboard on one origin)
-uvicorn api.index:app --reload
-
-# 3. open
-#    http://127.0.0.1:8000/
-```
-
-### Test the API
-
-```bash
-curl http://127.0.0.1:8000/api/health
-
-curl -X POST http://127.0.0.1:8000/api/predict -H "Content-Type: application/json" \
-  -d "{\"message\": \"Congratulations! You won a free prize.\"}"
-
-curl -X POST http://127.0.0.1:8000/api/predict -H "Content-Type: application/json" \
-  -d "{\"message\": \"Hey, are we still on for dinner tonight?\"}"
-
-# empty message must return 422:
-curl -i -X POST http://127.0.0.1:8000/api/predict -H "Content-Type: application/json" \
-  -d "{\"message\": \" \"}"
-```
+Explanations previously cost **361.7 ms/request** (`get_feature_names_out()` ran per
+request); they are now precomputed once per process (**4.7 ms** end-to-end direct call).
+Numbers live in `benchmarks/*.json` (git-ignored, regenerate any time).
 
 ---
 
-## Deploy: GitHub → Vercel → Production
-
-### 1. Push to GitHub
+## Training & evaluation
 
 ```bash
-git init
-git add -A
-git status                    # dataset_v3_for_deberta.csv must NOT be listed
-git commit -m "DIPSPAM AI: FastAPI + dashboard, Vercel-ready"
-git remote add origin https://github.com/dipeshdarks/DIpspam.git
-git branch -M main
-git push -u origin main
+python scripts/train.py            # trains a CANDIDATE — never overwrites the shipped model
+python scripts/evaluate.py         # held-out metrics + evaluation.json (real dataset only)
+python scripts/compare_models.py   # 6 variants on one split → benchmarks/model_comparison.json
+python scripts/benchmark.py        # inference timings → benchmarks/inference_benchmark.json
 ```
 
-### 2. Import into Vercel
+**Dataset policy:** scripts auto-resolve `dataset_v3_for_deberta.csv` (beside the repo;
+git-ignored, never shipped). If it is missing, they fall back to the **UCI SMS Spam
+Collection proxy** and stamp every result `PROXY` — proxy numbers are *not* comparable
+to the shipped model's metrics, and `evaluate.py` refuses to overwrite
+`model/evaluation.json` with proxy output.
 
-- Open <https://vercel.com/new> → import `dipeshdarks/DIpspam`
-- Framework preset: **FastAPI** (auto-detected from `requirements.txt`)
-- No build command or output directory needed — Vercel finds `app` in `api/index.py`
-- Project name: `dipspam` → production URL `https://dipspam.vercel.app`
-  (if the name is taken, Vercel appends a suffix)
-
-Or with the CLI:
-
-```bash
-vercel login
-vercel link --yes
-vercel --prod --yes
-```
-
-### 3. Verify production
-
-```bash
-curl https://dipspam.vercel.app/api/health
-curl -X POST https://dipspam.vercel.app/api/predict -H "Content-Type: application/json" \
-  -d "{\"message\": \"Congratulations! You won a free prize.\"}"
-```
-
-Then open `https://dipspam.vercel.app` and classify a message.
+Measured finding (real dataset, same split): `MultinomialNB(alpha=0.5)` scores
+**0.9700** vs the baseline's 0.9679 (+0.0021). The shipped model was **kept** —
+swapping artifacts would invalidate every published metric for a marginal gain;
+`model/dipspam_model.candidate.joblib` is available if you want to pursue it.
 
 ---
 
-## Configuration notes (why each file exists)
+## Frontend
 
-| File | Why |
+Static pages (no framework, no build step, served by the same function):
+
+| Page | Contents |
 |---|---|
-| `api/index.py` | Vercel's Python runtime looks for a top-level `app` in `api/index.py` — this is the single serverless function that handles `/api/*` **and** serves `public/`. The static mount is registered **after** the API routes so `/api/*` always wins. |
-| `requirements.txt` | `scikit-learn==1.6.1` is pinned to the **exact version that trained the model** — the pickle loads warning-free and behaves identically. Only runtime packages are listed (Vercel bundles every reachable file, so each dependency counts toward the size limit). |
-| `vercel.json` → `excludeFiles` | Python functions bundle *every* project file. The 68 MB CSV, the notebook, and `.venv/` would bloat the deployment and expose training data inside the function — they are excluded. |
-| `vercel.json` → `headers` | `nosniff`, `X-Frame-Options: DENY`, referrer/permissions policy, and a CSP that only allows same-origin scripts plus Google Fonts styles. |
-| `.gitignore` | Keeps `dataset_v3_for_deberta.csv`, virtualenvs, and `.vercel/` out of git. |
-| Root `app.py` | Your original notebook UI — **kept untouched**. It defines no `app` symbol, so Vercel correctly ignores it as an entrypoint. |
+| `/` | live classifier: threshold slider, signals, heatmap, session stats |
+| `/analysis.html` | dataset analysis (class balance, message stats) |
+| `/ml.html` | confusion matrix, ROC & precision-recall curves |
+| `/history.html` | local classification history (localStorage only) |
+| `/model.html` | pipeline architecture, training data, **limitations** |
+| `/docs.html` | HTTP API reference with curl examples |
 
-### Size & limits (measured / documented)
-
-- Model file: **22.8 MB** — well within Vercel's **500 MB** uncompressed Python bundle limit
-  (scikit-learn + numpy + FastAPI add ~100 MB).
-- Request body cap on Vercel: 4.5 MB → the API enforces `max_length=10000` characters anyway.
-- Cold start: loading the model takes ~1–3 s on a fresh instance; Fluid compute reuses warm
-  instances, so most requests skip it (`load_ms` is reported by `/api/health`).
-
-### Security
-
-- Input validation via pydantic (length, type, threshold bounds); malformed JSON → 422.
-- The model file ships inside this repository and is only ever loaded from disk at startup —
-  never from user input or external URLs.
-- No secrets, no datasets, no credentials in the repo or the deployment.
-- Errors return structured JSON without stack traces.
+Client-side behavior: the classify button stays **disabled until `/api/health`
+confirms the model is loaded**, and never re-enables while it is unavailable.
 
 ---
 
-## Honest statistics policy
+## Security & privacy
 
-- **Model metrics** (accuracy, precision/recall, dataset counts) come from the training
-  notebook's held-out test set and are labeled as such in the UI.
-- **Session statistics** (scanned, spam/ham split, average latency) are counted live in your
-  browser for the current session only — there is no backend database.
-- No accuracy, usage, or performance numbers are invented.
+- **Messages are never logged or stored server-side** — the access log records
+  method/path/status/latency only.
+- History lives entirely in the browser's localStorage.
+- Rate limiting is per-instance (best effort on serverless) — it slows abuse,
+  it is not a billing-grade quota.
+- CORS is **off** by default (same-origin dashboard); set `ALLOWED_ORIGINS` to opt in.
+- Security headers (CSP, X-Frame-Options, Referrer-Policy, nosniff) are set in
+  `vercel.json`; CSP allows inline styles only — no `unsafe-eval`.
+- Response payloads never contain filesystem paths (`_safe_error()` redacts them).
+
+---
+
+## Deployment (Vercel)
+
+`vercel.json` points at the single Python function `api/index.py`
+(`maxDuration: 30`) and serves `public/` as static files. Deployment is
+manual/on-demand — this repository's CI runs lint + tests, not deploys.
+
+---
+
+## Tests & CI
+
+```bash
+pytest          # 63 tests: API contract, guards, model SHA, explain math, static site
+ruff check api dipspam scripts tests
+```
+
+`.github/workflows/tests.yml` runs both on every push/PR (Python 3.10, Ubuntu).
+The test suite never needs the training CSV (synthetic frames only).
+
+---
+
+## License
+
+See the repository for license information.

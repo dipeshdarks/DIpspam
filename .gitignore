@@ -8,12 +8,19 @@ __pycache__/
 *.pyc
 .vercel/
 .qodo/
+.cache/
 
 # Dependencies & build output
 node_modules/
-web/node_modules/
-web/dist/
 *.log
+
+# Test / benchmark artifacts
+.pytest_cache/
+.ruff_cache/
+benchmarks/*.json
+
+# Retrained candidates (never the shipped artifact)
+model/*.candidate.joblib
 
 # Editor / OS
 .vscode/
@@ -21,5 +28,4 @@ web/dist/
 .DS_Store
 Thumbs.db
 
-.vercel
 .env*

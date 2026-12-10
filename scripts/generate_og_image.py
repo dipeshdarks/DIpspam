@@ -1,4 +1,4 @@
-"""Generate web/public/assets/og-image.png (1200x630) — the Open Graph card.
+"""Generate public/assets/og-image.png (1200x630) — the Open Graph card.
 
 Run from the repository root:  python scripts/generate_og_image.py
 Requires Pillow (pip install pillow).
@@ -8,7 +8,7 @@ from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 
 W, H = 1200, 630
-OUT = Path(__file__).resolve().parent.parent / "web" / "public" / "assets" / "og-image.png"
+OUT = Path(__file__).resolve().parent.parent / "public" / "assets" / "og-image.png"
 
 BG = (11, 15, 25)
 PANEL = (17, 24, 39)

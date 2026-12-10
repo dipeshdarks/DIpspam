@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Model Architecture – TF-IDF + Naive Bayes Pipeline | DIPSPAM AI</title>
+  <meta name="description" content="How the DIPSPAM model works: TF-IDF vectorizer (394,768 features) + Multinomial Naive Bayes trained on 268,340 messages, with held-out metrics and known limitations." />
+  <meta name="robots" content="index, follow" />
+  <link rel="canonical" href="https://dipspam.vercel.app/model.html" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="DIPSPAM AI" />
+  <meta property="og:title" content="Model Architecture | DIPSPAM AI" />
+  <meta property="og:description" content="TF-IDF + Multinomial Naive Bayes pipeline, training data, held-out metrics and limitations." />
+  <meta property="og:url" content="https://dipspam.vercel.app/model.html" />
+  <meta property="og:image" content="https://dipspam.vercel.app/assets/og-image.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Model Architecture | DIPSPAM AI" />
+  <meta name="twitter:description" content="TF-IDF + Multinomial Naive Bayes pipeline, training data, held-out metrics and limitations." />
+  <meta name="twitter:image" content="https://dipspam.vercel.app/assets/og-image.png" />
+  <meta name="theme-color" content="#0b0f19" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" />
+  <link rel="stylesheet" href="/style.css" />
+  <link rel="icon" href="/assets/logo.svg" type="image/svg+xml" />
+</head>
+<body data-page="model">
+  <div class="bg-glow" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <a class="brand" href="/">
+      <img src="/assets/logo.svg" alt="" class="brand-logo" width="36" height="36" />
+      <div class="brand-text">
+        <h1>DIPSPAM <span class="accent">AI</span></h1>
+        <p class="tagline">Real-time spam &amp; abuse detection</p>
+      </div>
+    </a>
+    <nav class="nav" aria-label="Primary">
+      <a href="/" data-nav="home">Dashboard</a>
+      <a href="/analysis.html" data-nav="analysis">Analysis</a>
+      <a href="/ml.html" data-nav="ml">ML Metrics</a>
+      <a href="/history.html" data-nav="history">History</a>
+      <a href="/model.html" data-nav="model" class="active">Model</a>
+      <a href="/docs.html" data-nav="docs">Docs</a>
+      <a href="https://github.com/dipeshdarks/DIpspam" class="nav-external" target="_blank" rel="noopener noreferrer">GitHub</a>
+    </nav>
+    <div class="topbar-right">
+      <div class="status-pills">
+        <span class="pill" id="api-pill" data-state="unknown"><span class="dot"></span><span id="api-pill-text">API checking…</span></span>
+        <span class="pill" id="model-pill" data-state="unknown"><span class="dot"></span><span id="model-pill-text">Model checking…</span></span>
+      </div>
+    </div>
+  </header>
+
+  <main class="page">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="/">Home</a><span>/</span><span>Model</span>
+    </nav>
+    <header class="page-hero">
+      <p class="eyebrow">Architecture</p>
+      <h1>How the model works</h1>
+      <p>
+        A single scikit-learn <code>Pipeline</code>: a TF-IDF vectorizer feeding a
+        Multinomial Naive Bayes classifier. No hidden layers, no external APIs —
+        the exact artifact trained in the notebook is what serves every prediction.
+      </p>
+    </header>
+
+    <section class="panel" aria-labelledby="flow-title">
+      <h2 id="flow-title">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h16"/></svg>
+        Inference pipeline
+      </h2>
+      <div class="arch-flow">
+        <div class="arch-node">
+          <div class="an-step">Input</div>
+          <div class="an-name">message</div>
+          <div class="an-desc">1–10,000 chars, stripped</div>
+        </div>
+        <div class="arch-arrow" aria-hidden="true">→</div>
+        <div class="arch-node hl">
+          <div class="an-step">Step 1</div>
+          <div class="an-name">TfidfVectorizer</div>
+          <div class="an-desc">lowercase · unicode accents · 1–2 grams · min_df=2 · max_df=0.98 · 394,768 features</div>
+        </div>
+        <div class="arch-arrow" aria-hidden="true">→</div>
+        <div class="arch-node hl">
+          <div class="an-step">Step 2</div>
+          <div class="an-name">MultinomialNB</div>
+          <div class="an-desc">classes ['ham', 'spam'] · predict_proba → p(spam)</div>
+        </div>
+        <div class="arch-arrow" aria-hidden="true">→</div>
+        <div class="arch-node">
+          <div class="an-step">Verdict</div>
+          <div class="an-name">p ≥ threshold</div>
+          <div class="an-desc">default threshold 0.50, adjustable 0.05–0.95</div>
+        </div>
+      </div>
+      <p class="stat-note" style="text-align:center">
+        Explanation signals are the model's own log-odds:
+        <code>tfidf_value × (log P(token|spam) − log P(token|ham))</code> — computed from the
+        fitted coefficients, never from a keyword list.
+      </p>
+    </section>
+
+    <div class="metric-row" style="margin-top:22px">
+      <div class="metric-card"><div class="m-label">Test accuracy</div><div class="m-value">96.79%</div><div class="m-note">53,668 held-out messages</div></div>
+      <div class="metric-card"><div class="m-label">ROC AUC</div><div class="m-value">0.9926</div><div class="m-note">real test curve</div></div>
+      <div class="metric-card"><div class="m-label">Spam F1</div><div class="m-value">0.9422</div><div class="m-note">precision 0.9348 · recall 0.9497</div></div>
+      <div class="metric-card"><div class="m-label">Ham F1</div><div class="m-value">0.9778</div><div class="m-note">precision 0.9808 · recall 0.9749</div></div>
+      <div class="metric-card"><div class="m-label">Features</div><div class="m-value">394,768</div><div class="m-note">TF-IDF dimensions</div></div>
+      <div class="metric-card"><div class="m-label">Artifact</div><div class="m-value">22.8 MB</div><div class="m-note">model/dipspam_model.joblib</div></div>
+    </div>
+
+    <section class="panel" style="margin-top:22px" aria-labelledby="data-title">
+      <h2 id="data-title">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/></svg>
+        Training data &amp; procedure
+      </h2>
+      <div class="table-wrap">
+        <table class="data">
+          <thead><tr><th>Property</th><th>Value</th></tr></thead>
+          <tbody>
+            <tr><td>Dataset</td><td class="mono">dataset_v3_for_deberta.csv — 268,340 cleaned rows (local training data, not redistributed)</td></tr>
+            <tr><td>Class balance</td><td class="mono">194,504 ham (72.5%) · 73,836 spam (27.5%)</td></tr>
+            <tr><td>Split</td><td class="mono">stratified 80/20 · random_state=42 · 214,672 train / 53,668 test</td></tr>
+            <tr><td>Cleaning</td><td class="mono">fill NA → strip → label aliases → drop empties → drop duplicates</td></tr>
+            <tr><td>Confusion matrix @0.5</td><td class="mono">TN 37,923 · FP 978 · FN 743 · TP 14,024</td></tr>
+            <tr><td>Trained with</td><td class="mono">scikit-learn 1.6.1 · Dipspam.ipynb</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="stat-note">
+        These are held-out training-time metrics, not live production accuracy.
+        Full curves: <a href="/ml.html">ML Metrics</a> · regenerate with
+        <code>python scripts/evaluate.py</code> (requires the local CSV).
+      </p>
+    </section>
+
+    <section class="panel" style="margin-top:22px" aria-labelledby="limits-title">
+      <h2 id="limits-title">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
+        Limitations — read this
+      </h2>
+      <ul style="margin:12px 0 0 20px;color:var(--text-dim);font-size:13.5px;line-height:1.7">
+        <li><strong style="color:var(--text)">False positives happen.</strong> On the held-out set, 978 legitimate messages were flagged as spam (spam precision 93.5%). A legitimate message can be wrongly blocked.</li>
+        <li><strong style="color:var(--text)">False negatives happen.</strong> 743 spam messages slipped through (spam recall 95.0%). No threshold reaches 100%.</li>
+        <li><strong style="color:var(--text)">Probabilities are not calibrated guarantees.</strong> <code>p_spam = 0.95</code> means the model scores the message 0.95 — not that it is right 95% of the time.</li>
+        <li><strong style="color:var(--text)">English-centric.</strong> Trained primarily on English SMS/email-style text; other languages degrade.</li>
+        <li><strong style="color:var(--text)">Static model.</strong> Spam tactics drift; this artifact does not learn after training.</li>
+        <li><strong style="color:var(--text)">Adversarial input.</strong> Deliberate obfuscation (leetspeak, unusual spacing) can evade TF-IDF features.</li>
+      </ul>
+      <p class="stat-note" style="margin-top:12px">
+        Full model card: <a href="https://github.com/dipeshdarks/DIpspam/blob/main/MODEL_CARD.md" target="_blank" rel="noopener noreferrer">MODEL_CARD.md on GitHub</a>
+      </p>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-inner">
+      <div>
+        <h4>DIPSPAM AI</h4>
+        <p>Free AI spam message detector. Real TF-IDF + Naive Bayes model, explainable signals, open metrics.</p>
+      </div>
+      <div>
+        <h4>Product</h4>
+        <ul>
+          <li><a href="/">Dashboard</a></li>
+          <li><a href="/analysis.html">Dataset Analysis</a></li>
+          <li><a href="/ml.html">ML Metrics</a></li>
+          <li><a href="/history.html">History</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Resources</h4>
+        <ul>
+          <li><a href="/model.html">Model Architecture</a></li>
+          <li><a href="/docs.html">Documentation</a></li>
+          <li><a href="https://github.com/dipeshdarks/DIpspam" target="_blank" rel="noopener noreferrer">GitHub Repository</a></li>
+          <li><a href="https://huggingface.co/spaces/dipdarks/dipspam" target="_blank" rel="noopener noreferrer">HF Space</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>API</h4>
+        <ul>
+          <li><a href="/api/health">GET /api/health</a></li>
+          <li><a href="/api/metrics">GET /api/metrics</a></li>
+          <li><a href="/docs.html#api-predict">POST /api/predict</a></li>
+          <li><a href="/sitemap.xml">Sitemap</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>© 2026 DIPSPAM AI · dipdarks</span>
+      <span>Classify · Explain · Log</span>
+    </div>
+  </footer>
+
+  <script src="/js/app.js" defer></script>
+  <script src="/js/page.js" defer></script>
+</body>
+</html>

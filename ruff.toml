@@ -1,0 +1,20 @@
+# Explicit lint config — ruff's default rule set expands between releases,
+# so the rules this repo enforces are pinned here (CI runs `ruff check`).
+line-length = 100
+target-version = "py310"
+
+[lint]
+select = [
+    "E",    # pycodestyle errors
+    "F",    # pyflakes
+    "W",    # pycodestyle warnings
+    "I",    # import sorting
+    "UP",   # pyupgrade
+    "RUF",  # ruff-specific
+]
+ignore = [
+    "E402",   # module-level imports after sys.path bootstrap (scripts/tests)
+    "E501",   # line length: long strings, URLs and curl examples
+    "RUF001", # ambiguous unicode: en-dashes are intentional in user-facing text
+    "RUF002", # same, inside docstrings
+]

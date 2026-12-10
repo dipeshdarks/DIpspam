@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>API Documentation – Endpoints &amp; Examples | DIPSPAM AI</title>
+  <meta name="description" content="DIPSPAM HTTP API reference: /api/health, /api/info, /api/predict, /api/batch-predict and /api/metrics with request/response examples, limits and error codes." />
+  <meta name="robots" content="index, follow" />
+  <link rel="canonical" href="https://dipspam.vercel.app/docs.html" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="DIPSPAM AI" />
+  <meta property="og:title" content="API Documentation | DIPSPAM AI" />
+  <meta property="og:description" content="Full HTTP API reference for the DIPSPAM spam classifier with curl examples." />
+  <meta property="og:url" content="https://dipspam.vercel.app/docs.html" />
+  <meta property="og:image" content="https://dipspam.vercel.app/assets/og-image.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="API Documentation | DIPSPAM AI" />
+  <meta name="twitter:description" content="Full HTTP API reference for the DIPSPAM spam classifier." />
+  <meta name="twitter:image" content="https://dipspam.vercel.app/assets/og-image.png" />
+  <meta name="theme-color" content="#0b0f19" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" />
+  <link rel="stylesheet" href="/style.css" />
+  <link rel="icon" href="/assets/logo.svg" type="image/svg+xml" />
+</head>
+<body data-page="docs">
+  <div class="bg-glow" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <a class="brand" href="/">
+      <img src="/assets/logo.svg" alt="" class="brand-logo" width="36" height="36" />
+      <div class="brand-text">
+        <h1>DIPSPAM <span class="accent">AI</span></h1>
+        <p class="tagline">Real-time spam &amp; abuse detection</p>
+      </div>
+    </a>
+    <nav class="nav" aria-label="Primary">
+      <a href="/" data-nav="home">Dashboard</a>
+      <a href="/analysis.html" data-nav="analysis">Analysis</a>
+      <a href="/ml.html" data-nav="ml">ML Metrics</a>
+      <a href="/history.html" data-nav="history">History</a>
+      <a href="/model.html" data-nav="model">Model</a>
+      <a href="/docs.html" data-nav="docs" class="active">Docs</a>
+      <a href="https://github.com/dipeshdarks/DIpspam" class="nav-external" target="_blank" rel="noopener noreferrer">GitHub</a>
+    </nav>
+    <div class="topbar-right">
+      <div class="status-pills">
+        <span class="pill" id="api-pill" data-state="unknown"><span class="dot"></span><span id="api-pill-text">API checking…</span></span>
+        <span class="pill" id="model-pill" data-state="unknown"><span class="dot"></span><span id="model-pill-text">Model checking…</span></span>
+      </div>
+    </div>
+  </header>
+
+  <main class="page">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="/">Home</a><span>/</span><span>Docs</span>
+    </nav>
+    <header class="page-hero">
+      <p class="eyebrow">Reference</p>
+      <h1>HTTP API</h1>
+      <p>
+        Five JSON endpoints, same origin as this site. No API key, no SDK —
+        every example below is copy-pasteable <code>curl</code>.
+      </p>
+    </header>
+
+    <div class="docs-layout">
+      <aside class="docs-toc" aria-label="On this page">
+        <div class="toc-label">On this page</div>
+        <a href="#api-health">GET /api/health</a>
+        <a href="#api-info">GET /api/info</a>
+        <a href="#api-predict">POST /api/predict</a>
+        <a href="#api-batch">POST /api/batch-predict</a>
+        <a href="#api-metrics">GET /api/metrics</a>
+        <a href="#errors">Errors &amp; limits</a>
+        <a href="#semantics">Probability semantics</a>
+      </aside>
+
+      <div class="docs-content">
+        <section id="api-health">
+          <h2><span class="num">01</span> GET /api/health</h2>
+          <p>Model status and held-out metrics. Answers <code>200</code> even when the model failed to load (<code>status: "degraded"</code>) so monitors can distinguish “API down” from “model down”.</p>
+          <pre><code>curl https://dipspam.vercel.app/api/health</code></pre>
+          <pre><code>{
+  "status": "ok",
+  "model_loaded": true,
+  "model_file": "dipspam_model.joblib",
+  "model_type": "sklearn.pipeline.Pipeline",
+  "classes": ["ham", "spam"],
+  "default_threshold": 0.5,
+  "load_ms": 2559.1,
+  "version": "2.0.0",
+  "error": null,
+  "metrics": { "test_accuracy": 0.9679, "test_rows": 53668, "...": "..." }
+}</code></pre>
+        </section>
+
+        <section id="api-info">
+          <h2><span class="num">02</span> GET /api/info</h2>
+          <p>Model fingerprint, input limits and the endpoint catalog — useful for integration sanity checks.</p>
+          <pre><code>curl https://dipspam.vercel.app/api/info</code></pre>
+          <pre><code>{
+  "name": "DIPSPAM AI",
+  "version": "2.0.0",
+  "model": {
+    "algorithm": "TF-IDF (1-2 grams) + MultinomialNB",
+    "features": 394768,
+    "sha256": "9e0b2bfe…",
+    "matches_shipped_artifact": true
+  },
+  "limits": {
+    "max_message_length": 10000,
+    "max_batch_size": 32,
+    "threshold_min": 0.05,
+    "threshold_max": 0.95,
+    "rate_limit_per_minute": 60
+  },
+  "probability_note": "…NOT guaranteed calibrated confidence…"
+}</code></pre>
+        </section>
+
+        <section id="api-predict">
+          <h2><span class="num">03</span> POST /api/predict</h2>
+          <p>Classify a single message.</p>
+          <div class="table-wrap">
+            <table class="data">
+              <thead><tr><th>Field</th><th>Type</th><th>Default</th><th>Rules</th></tr></thead>
+              <tbody>
+                <tr><td><code>message</code></td><td>string</td><td>—</td><td>required · stripped · 1–10,000 chars</td></tr>
+                <tr><td><code>threshold</code></td><td>number</td><td>0.5</td><td>0.05 – 0.95 · <code>p_spam ≥ threshold → spam</code></td></tr>
+                <tr><td><code>explain</code></td><td>boolean</td><td>true</td><td>include per-token log-odds signals</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <pre><code>curl -X POST https://dipspam.vercel.app/api/predict \
+  -H "Content-Type: application/json" \
+  -d '{"message": "Congratulations! You won a free prize.", "explain": true}'</code></pre>
+          <pre><code>{
+  "prediction": "Spam",
+  "label": "spam",
+  "confidence": 0.9893,
+  "probabilities": { "ham": 0.0107, "spam": 0.9893 },
+  "is_spam": true,
+  "threshold": 0.5,
+  "latency_ms": 7.2,
+  "signals": { "spam": [["prize", 1.13], ["free", 0.44]], "ham": [["you", -0.05]] },
+  "model": "MultinomialNB+TF-IDF"
+}</code></pre>
+          <p>
+            <code>latency_ms</code> is server-side processing time for that request.
+            <code>signals</code> is <code>null</code> when <code>explain: false</code>.
+          </p>
+        </section>
+
+        <section id="api-batch">
+          <h2><span class="num">04</span> POST /api/batch-predict</h2>
+          <p>Classify 1–32 messages in one request — vectorized in a single TF-IDF pass, much faster than N single calls.</p>
+          <pre><code>curl -X POST https://dipspam.vercel.app/api/batch-predict \
+  -H "Content-Type: application/json" \
+  -d '{"messages": ["Win a free prize now!", "See you at 5pm."], "explain": false}'</code></pre>
+          <pre><code>{
+  "count": 2,
+  "threshold": 0.5,
+  "batch_latency_ms": 8.8,
+  "model": "MultinomialNB+TF-IDF",
+  "results": [
+    { "index": 0, "label": "spam", "is_spam": true,  "confidence": 0.99, "probabilities": { "ham": 0.01, "spam": 0.99 }, "signals": null },
+    { "index": 1, "label": "ham",  "is_spam": false, "confidence": 0.97, "probabilities": { "ham": 0.97, "spam": 0.03 }, "signals": null }
+  ]
+}</code></pre>
+        </section>
+
+        <section id="api-metrics">
+          <h2><span class="num">05</span> GET /api/metrics</h2>
+          <p>
+            Real held-out evaluation artifacts: confusion matrix, ROC curve (AUC 0.9926),
+            precision–recall curve (AP 0.9815) and per-class metrics — computed once from
+            the notebook's exact test split, served as static JSON.
+          </p>
+          <pre><code>curl https://dipspam.vercel.app/api/metrics</code></pre>
+          <p>Returns <code>503</code> when the artifact is not deployed.</p>
+        </section>
+
+        <section id="errors">
+          <h2><span class="num">06</span> Errors &amp; limits</h2>
+          <div class="table-wrap">
+            <table class="data">
+              <thead><tr><th>Status</th><th>When</th><th>Body</th></tr></thead>
+              <tbody>
+                <tr><td class="mono">422</td><td>empty / non-string / &gt;10,000 chars / bad threshold / malformed JSON / batch rules</td><td><code>{"detail": …}</code> (Pydantic field errors)</td></tr>
+                <tr><td class="mono">413</td><td>request body &gt; 600 KB</td><td><code>{"detail": "Request body exceeds …"}</code></td></tr>
+                <tr><td class="mono">429</td><td>more than 60 predictions/minute per client</td><td><code>{"detail": "Rate limit exceeded …"}</code> + <code>Retry-After</code></td></tr>
+                <tr><td class="mono">500</td><td>unexpected prediction failure</td><td><code>{"detail": "Prediction failed (…)"}</code> — no stack traces</td></tr>
+                <tr><td class="mono">503</td><td>model not loaded / metrics artifact missing</td><td><code>{"detail": "Model unavailable …"}</code></td></tr>
+                <tr><td class="mono">404</td><td>unknown route</td><td>—</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="callout warn">
+            Rate limits are per serverless instance (best effort) — they slow abuse,
+            they are not a billing-grade quota. Messages are never logged by the server.
+          </div>
+        </section>
+
+        <section id="semantics">
+          <h2><span class="num">07</span> Probability semantics</h2>
+          <div class="callout">
+            <strong style="color:var(--text)">Probabilities are model scores, not calibrated confidence.</strong>
+            <code>confidence</code> is simply the model's <code>predict_proba</code> output for the
+            predicted class. Useful for ranking and thresholding, but a 0.95 does not
+            guarantee correctness 95% of the time. Spam detection always carries a risk of
+            false positives and false negatives — see the
+            <a href="/model.html#limits-title">limitations</a> and the
+            <a href="/ml.html">confusion matrix</a>.
+          </div>
+          <p>
+            Threshold tuning: lower values (e.g. 0.2) catch more spam at the cost of more
+            false alarms; higher values (e.g. 0.8) reduce false alarms but let more spam
+            through. The slider on the dashboard re-evaluates the last result instantly.
+          </p>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-inner">
+      <div>
+        <h4>DIPSPAM AI</h4>
+        <p>Free AI spam message detector. Real TF-IDF + Naive Bayes model, explainable signals, open metrics.</p>
+      </div>
+      <div>
+        <h4>Product</h4>
+        <ul>
+          <li><a href="/">Dashboard</a></li>
+          <li><a href="/analysis.html">Dataset Analysis</a></li>
+          <li><a href="/ml.html">ML Metrics</a></li>
+          <li><a href="/history.html">History</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Resources</h4>
+        <ul>
+          <li><a href="/model.html">Model Architecture</a></li>
+          <li><a href="/docs.html">Documentation</a></li>
+          <li><a href="https://github.com/dipeshdarks/DIpspam" target="_blank" rel="noopener noreferrer">GitHub Repository</a></li>
+          <li><a href="https://huggingface.co/spaces/dipdarks/dipspam" target="_blank" rel="noopener noreferrer">HF Space</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>API</h4>
+        <ul>
+          <li><a href="/api/health">GET /api/health</a></li>
+          <li><a href="/api/metrics">GET /api/metrics</a></li>
+          <li><a href="/docs.html#api-predict">POST /api/predict</a></li>
+          <li><a href="/sitemap.xml">Sitemap</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>© 2026 DIPSPAM AI · dipdarks</span>
+      <span>Classify · Explain · Log</span>
+    </div>
+  </footer>
+
+  <script src="/js/app.js" defer></script>
+  <script src="/js/page.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,13 @@
+# DIPSPAM AI — public crawler rules
+User-agent: *
+Allow: /
+
+# Private session surfaces: no value to crawlers, keep them out of the index
+Disallow: /history.html
+Disallow: /api/
+
+# Friendly to AI/agent crawlers that respect robots.txt
+User-agent: GPTBot
+Allow: /
+
+Sitemap: https://dipspam.vercel.app/sitemap.xml

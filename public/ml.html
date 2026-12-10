@@ -126,7 +126,7 @@
         <li>Exact notebook pipeline: clean → stratified 80/20 split (<code>random_state=42</code>) → <code>pipeline.predict_proba</code> on the test fold.</li>
         <li>Confusion matrix uses the default 0.5 threshold; ROC/PR sweep all thresholds.</li>
         <li>Artifacts are served from <code>model/evaluation.json</code> via <code>GET /api/metrics</code>.</li>
-        <li>Regenerate anytime with <code>python scripts/generate_evaluation.py</code> (requires local dataset CSV).</li>
+        <li>Regenerate anytime with <code>python scripts/evaluate.py</code> (requires local dataset CSV).</li>
       </ul>
     </section>
   </main>
